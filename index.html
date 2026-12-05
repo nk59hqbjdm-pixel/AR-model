@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>i-Lung® Web Viewer</title>
+<script type="module" src="model-viewer.min.js"></script>
+<style>
+  :root { --fg:#1d1d1f; --sub:#6e6e73; --accent:#0a66d8; --bg:#f5f5f7; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif; }
+  body { display:flex; flex-direction:column; }
+  header { padding:14px 16px 6px; text-align:center; }
+  header h1 { margin:0; font-size:20px; font-weight:700; letter-spacing:.02em; }
+  header p { margin:4px 0 0; font-size:13px; color:var(--sub); }
+  model-viewer { flex:1; width:100%; min-height:0; background:#fff;
+    --poster-color:#fff; --progress-bar-color:var(--accent); }
+  #arBtn { position:absolute; left:50%; bottom:20px; transform:translateX(-50%);
+    border:0; border-radius:999px; padding:14px 28px; font-size:17px; font-weight:700;
+    background:var(--accent); color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+  #note { padding:10px 16px calc(12px + env(safe-area-inset-bottom)); font-size:13px;
+    color:var(--sub); text-align:center; line-height:1.5; }
+  #warn { display:none; margin:8px 16px 0; padding:10px 12px; border-radius:10px;
+    background:#fff4e5; color:#8a4b00; font-size:13px; line-height:1.5; }
+  #err { display:none; padding:24px; text-align:center; color:#b00020; }
+</style>
+</head>
+<body>
+<header>
+  <h1>i-Lung® Web Viewer</h1>
+  <p id="modelName"></p>
+</header>
+<div id="warn"></div>
+
+<model-viewer id="mv"
+  ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor"
+  camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500"
+  shadow-intensity="0.6" exposure="1.0" interaction-prompt="auto"
+  alt="i-Lung 3D model">
+  <button slot="ar-button" id="arBtn">ARで見る</button>
+</model-viewer>
+<div id="err">モデルを読み込めませんでした。URLを確認してください。</div>
+
+<div id="note"></div>
+
+<script>
+  // ---- model selection: ?m=<basename>  (files: <basename>.glb / <basename>.usdz) ----
+  const DEFAULT_MODEL = 'iLung_rt_S1a_S2';
+  const raw = new URLSearchParams(location.search).get('m') || DEFAULT_MODEL;
+  const name = /^[A-Za-z0-9_.\-]+$/.test(raw) ? raw : DEFAULT_MODEL;
+
+  const mv = document.getElementById('mv');
+  mv.src = name + '.glb';        // Android / Windows / Mac
+  mv.iosSrc = name + '.usdz';    // iPhone / iPad (AR Quick Look)
+  document.getElementById('modelName').textContent = name;
+
+  // ---- device detection (for guidance text only; model-viewer picks the AR mode itself) ----
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+  const inApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger|KAKAOTALK/i.test(ua);
+
+  const note = document.getElementById('note');
+  const warn = document.getElementById('warn');
+  if (isIOS)          note.textContent = '指で回転・ピンチで拡大。「ARで見る」でテーブルの上に表示できます。';
+  else if (isAndroid) note.textContent = '指で回転・ピンチで拡大。「ARで見る」でテーブルの上に表示できます（ARCore対応端末）。';
+  else                note.textContent = 'ドラッグで回転、ホイールで拡大、右ドラッグで移動。';
+
+  if (inApp) {
+    warn.style.display = 'block';
+    warn.textContent = 'アプリ内ブラウザではARが動かないことがあります。右上のメニューから「' +
+      (isIOS ? 'Safari' : 'Chrome') + 'で開く」を選んでください。';
+  }
+
+  mv.addEventListener('load', () => {
+    // hide the AR button on devices that cannot start AR (e.g. Windows, non-ARCore Android)
+    if (!mv.canActivateAR) {
+      document.getElementById('arBtn').style.display = 'none';
+      if (isAndroid) note.textContent = 'この端末はARに非対応のため3D表示のみです。指で回転・ピンチで拡大できます。';
+    }
+  });
+  mv.addEventListener('error', () => {
+    mv.style.display = 'none';
+    document.getElementById('err').style.display = 'block';
+  });
+</script>
+</body>
+</html>
