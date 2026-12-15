@@ -54,7 +54,11 @@
   const mv = document.getElementById('mv');
   mv.src = name + '.glb';        // Android / Windows / Mac
   mv.iosSrc = name + '.usdz';    // iPhone / iPad (AR Quick Look)
-  document.getElementById('modelName').textContent = name;
+  // 画面上部に出す表示名（ファイル名と変えたいときだけ書く）
+  const TITLES = {
+    'iLung_rt_S1a_S2': 'iLung_rt_S1_S2'
+  };
+  document.getElementById('modelName').textContent = TITLES[name] || name;
 
   // ---- device detection (for guidance text only; model-viewer picks the AR mode itself) ----
   const ua = navigator.userAgent;
